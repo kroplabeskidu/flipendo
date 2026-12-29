@@ -1,0 +1,49 @@
+Recognise Fargus RU HP1 SHA-1 and fix MP2 dialogue truncation (read samples until EOF)
+
+--- a/SurrealEngine/UE1GameDatabase.h
++++ b/SurrealEngine/UE1GameDatabase.h
+@@ -253,6 +253,9 @@
+ 
+ 	// Harry Potter 2 (US, EN/FR/ES), retail 1.0 (its SafeDisc exe matches the UK one above), community No-CD exe
+ 	{"21011286848ce94f96b1dc1a58a64ac71fe33193", KnownUE1Games::HARRYPOTTER2_433},
++
++	// Fargus Russian localization
++	{"97882c5533b8eae434b10fab743f812a2993cfe4", KnownUE1Games::HARRYPOTTER1_433},
+ };
+ 
+ // Note: order matters here as we pick the first match.
+--- a/SurrealEngine/Packages/Engine/Resources/USound.cpp
++++ b/SurrealEngine/Packages/Engine/Resources/USound.cpp
+@@ -106,15 +106,26 @@
+ 		Exception::Throw("Unsupported sound format: " + Format.ToString());
+ 	}
+ 
+-	#define ALIGN(x, a) ((x & ~(a-1)) + a)
+-	samples.resize(ALIGN(source->GetSamples(), 4));
+-	// Keep exactly the samples read: ALIGN always adds 1-4 zeros, which a looping sound played as a gap at every wrap
+-	samples.resize(source->ReadSamples(samples.data(), samples.size()));
+-
+ 	frequency = source->GetFrequency();
+-	duration = samples.size() / (float)frequency;
+ 	channels = source->GetChannels();
+ 
++	// Read in chunks until real EOF, not trusting GetSamples()
++	samples.clear();
++	const size_t CHUNK = 8192;
++	Array<float> chunk;
++	chunk.resize(CHUNK);
++	while (true)
++	{
++		size_t n = source->ReadSamples(chunk.data(), CHUNK);
++		if (n == 0)
++			break;
++		size_t old = samples.size();
++		samples.resize(old + n);
++		memcpy(samples.data() + old, chunk.data(), n * sizeof(float));
++	}
++
++	duration = samples.size() / (float)(frequency * channels);
++
+ 	loopInfo.Looped = source->bIsLooped;
+ 	loopInfo.LoopStart = source->loopStart;
+ 	loopInfo.LoopEnd = source->loopEnd;
