@@ -27,7 +27,7 @@ Recognise Fargus RU HP1 SHA-1 and fix MP2 dialogue truncation (read samples unti
 -	duration = samples.size() / (float)frequency;
  	channels = source->GetChannels();
  
-+	// Читаем порциями до реального EOF, не доверяя GetSamples()
++	// Read in chunks until real EOF, not trusting GetSamples()
 +	samples.clear();
 +	const size_t CHUNK = 8192;
 +	Array<float> chunk;
